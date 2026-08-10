@@ -9,6 +9,7 @@ __all__ = [
     "PrefillComputeView",
     "SparseSelection",
     "StandardCacheManager",
+    "QuantCacheManager",
     "StreamingLLMCacheManager",
     "SnapKVCacheManager",
     "H2OCacheManager",
@@ -28,6 +29,10 @@ def __getattr__(name: str):
         from .standard import StandardCacheManager
 
         return StandardCacheManager
+    if name == "QuantCacheManager":
+        from .quant import QuantCacheManager
+
+        return QuantCacheManager
     if name == "StreamingLLMCacheManager":
         from .streamingllm import StreamingLLMCacheManager
 

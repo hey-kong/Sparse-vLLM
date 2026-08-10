@@ -40,6 +40,7 @@ CANONICAL_SPARSE_METHODS = {
     "rkv",
     "skipkv",
     "deltakv",
+    "quant",
 }
 
 SUPPORTED_SPARSE_METHODS = set(CANONICAL_SPARSE_METHODS)
@@ -89,6 +90,7 @@ QWEN3_MOE_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "omnikv",
             "quest",
             "rkv",
+            "quant",
         }
     ),
     prefix_cache_methods=frozenset(
@@ -105,6 +107,7 @@ QWEN3_MOE_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "omnikv",
             "quest",
             "rkv",
+            "quant",
         }
     ),
 )
@@ -121,6 +124,7 @@ QWEN3_MOE_TP_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "omnikv",
             "quest",
             "rkv",
+            "quant",
         }
     ),
     prefix_cache_methods=frozenset({""}),
@@ -135,6 +139,7 @@ QWEN3_MOE_TP_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "omnikv",
             "quest",
             "rkv",
+            "quant",
         }
     ),
 )
@@ -153,6 +158,7 @@ MINIMAX_M2_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "omnikv",
             "quest",
             "rkv",
+            "quant",
         }
     ),
     prefix_cache_methods=frozenset({"", "omnikv", "quest"}),
@@ -167,6 +173,7 @@ MINIMAX_M2_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "omnikv",
             "quest",
             "rkv",
+            "quant",
         }
     ),
 )
@@ -196,6 +203,7 @@ TP_DECODE_CUDA_GRAPH_SUPPORTED_METHODS = {
     "quest",
     "rkv",
     "skipkv",
+    "quant",
 }
 
 _DEFAULT_PREFILL_POLICY_BY_METHOD = {
@@ -209,6 +217,7 @@ _DEFAULT_PREFILL_POLICY_BY_METHOD = {
     "rkv": PREFILL_POLICY_ALL_CHUNKED,
     "skipkv": PREFILL_POLICY_ALL_CHUNKED,
     "deltakv": PREFILL_POLICY_LONG_BS1FULL_SHORT_BATCH,
+    "quant": PREFILL_POLICY_ALL_CHUNKED,
 }
 
 PREFILL_POLICY_BY_METHOD = {
