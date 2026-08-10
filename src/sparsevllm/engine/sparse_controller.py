@@ -835,6 +835,7 @@ class SparseController:
                 'streamingllm',
                 'attention-sink',
                 'attention_sink',
+                'quant',
                 '',
             ):
             return SparseSelection(

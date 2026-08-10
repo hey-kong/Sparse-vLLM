@@ -1,8 +1,11 @@
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import torch
 
 from sparsevllm.engine.cache_manager.quant import QuantCacheManager
+from sparsevllm.engine.cache_manager.base import SparseSelection
+from sparsevllm.engine.sparse_controller import LayerBatchSparseState, SparseController
 from sparsevllm.method_registry import (
     PREFILL_POLICY_ALL_CHUNKED,
     get_default_prefill_schedule_policy,
@@ -12,6 +15,31 @@ from sparsevllm.triton_kernel.turboquant import turboquant_roundtrip_
 
 def test_quant_method_uses_chunked_prefill_policy():
     assert get_default_prefill_schedule_policy("quant") == PREFILL_POLICY_ALL_CHUNKED
+
+
+def test_quant_controller_builds_full_dense_selection_for_full_attention_layer():
+    controller = object.__new__(SparseController)
+    controller.sparse_method = "quant"
+    controller.is_deltakv_family = False
+    controller.full_attn_layers = [0]
+    controller.config = SimpleNamespace(runtime_layout=None)
+    state = LayerBatchSparseState(
+        req_indices=torch.tensor([0], dtype=torch.int32),
+        context_lens=torch.tensor([16], dtype=torch.int32),
+        max_context_len=16,
+    )
+    controller.layer_batch_sparse_states = {0: state}
+
+    with patch(
+        "sparsevllm.engine.sparse_controller.get_context",
+        return_value=SimpleNamespace(cu_seqlens_q=None),
+    ):
+        selection = controller.get_prefill_selection(0)
+
+    assert isinstance(selection, SparseSelection)
+    assert selection.kind == "full"
+    assert selection.req_indices is state.req_indices
+    assert selection.context_lens is state.context_lens
 
 
 def test_turboquant_roundtrip_matches_k8v4_reference():
