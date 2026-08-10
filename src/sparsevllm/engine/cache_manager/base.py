@@ -306,6 +306,10 @@ class CacheManager(ABC):
             from .omnikv import OmniKVCacheManager
 
             return OmniKVCacheManager(config, parallel_context)
+        if sparse_method == "quant":
+            from .quant import QuantCacheManager
+
+            return QuantCacheManager(config, parallel_context)
 
         from .standard import StandardCacheManager
 
