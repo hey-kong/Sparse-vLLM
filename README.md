@@ -46,11 +46,12 @@ Sparse-vLLM is an inference framework built with sparsity as the first design pr
 
 Sparse-vLLM supports physical eviction, logical masking, query-aware selection,
 and hybrid KV compression. The main method families are `streamingllm`,
-`snapkv`, `h2o`, `pyramidkv`, `omnikv`, `quest`, and `deltakv`.
+`snapkv`, `h2o`, `pyramidkv`, `omnikv`, `quest`, `quant`, and `deltakv`.
 
 | Method | Type | Short Description |
 | --- | --- | --- |
 | `vanilla` | Dense baseline | Runs full attention and keeps the standard KV cache behavior for correctness and performance baselines. |
+| `quant` | Prefill quantization ablation | Runs every prefill chunk, applies one LMCache `turboquant_k8v4` compress/decompress round trip to prompt KV (except the first/last two layers), then uses dense decode; decode-token KV remains full precision. |
 | `streamingllm` / `attention-sink` | Physical eviction | Keeps fixed sink tokens plus a recent window, then physically evicts older tokens outside that policy. |
 | `snapkv`, `pyramidkv` | Physical eviction | Selects important historical tokens during prefill/finalization and stores only the retained KV tokens. |
 | `h2o` | Physical eviction | Accumulates normalized token importance in one score vector per layer/sequence, retaining heavy hitters plus a recent suffix after every prefill chunk and decode step. Prefill uses normalized attention mass; the optimized decode path max-reduces raw QK logits across query heads before token-wise normalization. The total intermediate/final budgets are `h2o_prefill_budget` and `h2o_decode_budget`; `h2o_recent_ratio` splits each budget and `h2o_prefill_score_window` controls chunk scoring. |
