@@ -310,6 +310,14 @@ class CacheManager(ABC):
             from .quant import QuantCacheManager
 
             return QuantCacheManager(config, parallel_context)
+        if sparse_method == "quest-quant":
+            from .quant import QuestQuantCacheManager
+
+            return QuestQuantCacheManager(config, parallel_context)
+        if sparse_method == "omnikv-quant":
+            from .quant import OmniKVQuantCacheManager
+
+            return OmniKVQuantCacheManager(config, parallel_context)
 
         from .standard import StandardCacheManager
 

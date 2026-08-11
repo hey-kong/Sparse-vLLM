@@ -3,7 +3,11 @@ from unittest.mock import patch
 
 import torch
 
-from sparsevllm.engine.cache_manager.quant import QuantCacheManager
+from sparsevllm.engine.cache_manager.quant import (
+    OmniKVQuantCacheManager,
+    QuantCacheManager,
+    QuestQuantCacheManager,
+)
 from sparsevllm.engine.cache_manager.base import SparseSelection
 from sparsevllm.engine.sparse_controller import LayerBatchSparseState, SparseController
 from sparsevllm.method_registry import (
@@ -14,7 +18,16 @@ from sparsevllm.triton_kernel.turboquant import turboquant_roundtrip_
 
 
 def test_quant_method_uses_chunked_prefill_policy():
-    assert get_default_prefill_schedule_policy("quant") == PREFILL_POLICY_ALL_CHUNKED
+    for method in ("quant", "quest-quant", "omnikv-quant"):
+        assert get_default_prefill_schedule_policy(method) == PREFILL_POLICY_ALL_CHUNKED
+
+
+def test_quant_sparse_variants_preserve_sparse_manager_behavior():
+    from sparsevllm.engine.cache_manager.omnikv import OmniKVCacheManager
+    from sparsevllm.engine.cache_manager.quest import QuestCacheManager
+
+    assert issubclass(OmniKVQuantCacheManager, OmniKVCacheManager)
+    assert issubclass(QuestQuantCacheManager, QuestCacheManager)
 
 
 def test_quant_controller_builds_full_dense_selection_for_full_attention_layer():

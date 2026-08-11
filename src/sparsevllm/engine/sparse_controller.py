@@ -56,7 +56,10 @@ class SparseController:
     稀疏策略控制器，管理 KV Cache 的逻辑视图 (Reading View) 和 压缩策略。
     """
     def __init__(self, config: Config, cache_manager: CacheManager):
-        self.sparse_method = config.vllm_sparse_method
+        self.sparse_method = {
+            "quest-quant": "quest",
+            "omnikv-quant": "omnikv",
+        }.get(config.vllm_sparse_method, config.vllm_sparse_method)
         self.is_deltakv_family = isinstance(self.sparse_method, str) and self.sparse_method.startswith('deltakv')
         self.debug_dynamic_selection = {}
         self.debug_dynamic_selection_detail = os.environ.get(
