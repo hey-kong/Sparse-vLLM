@@ -10,6 +10,8 @@ __all__ = [
     "SparseSelection",
     "StandardCacheManager",
     "QuantCacheManager",
+    "QuestQuantCacheManager",
+    "OmniKVQuantCacheManager",
     "StreamingLLMCacheManager",
     "SnapKVCacheManager",
     "H2OCacheManager",
@@ -33,6 +35,13 @@ def __getattr__(name: str):
         from .quant import QuantCacheManager
 
         return QuantCacheManager
+    if name in {"QuestQuantCacheManager", "OmniKVQuantCacheManager"}:
+        from .quant import OmniKVQuantCacheManager, QuestQuantCacheManager
+
+        return {
+            "QuestQuantCacheManager": QuestQuantCacheManager,
+            "OmniKVQuantCacheManager": OmniKVQuantCacheManager,
+        }[name]
     if name == "StreamingLLMCacheManager":
         from .streamingllm import StreamingLLMCacheManager
 

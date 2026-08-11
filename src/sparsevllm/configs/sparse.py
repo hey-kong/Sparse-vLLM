@@ -34,7 +34,7 @@ def _normalize_quest(config) -> None:
     if config.quest_chunk_size <= 0:
         raise ValueError("quest_chunk_size 必须 > 0")
     config.quest_token_budget = 0
-    if config.vllm_sparse_method == "quest":
+    if config.vllm_sparse_method in {"quest", "quest-quant"}:
         for name in ("num_sink_tokens", "decode_keep_tokens", "num_recent_tokens"):
             value = getattr(config, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -182,7 +182,7 @@ def finalize_sparse_layout(config) -> None:
     kv_layers = tuple(int(layer) for layer in config.runtime_layout.kv_idx_to_layer_idx)
     kv_positions = {layer: index for index, layer in enumerate(kv_layers)}
     unknown_full_layers = sorted(configured_full_layers - set(kv_layers))
-    if unknown_full_layers and config.vllm_sparse_method in {"omnikv", "deltakv"}:
+    if unknown_full_layers and config.vllm_sparse_method in {"omnikv", "omnikv-quant", "deltakv"}:
         raise ValueError(
             "full_attn_layers must contain KV/full-attention layer indices for "
             f"{config.vllm_sparse_method}; non-KV layers={unknown_full_layers}."

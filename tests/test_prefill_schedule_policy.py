@@ -332,11 +332,13 @@ class PrefillPolicyRegistryTest(unittest.TestCase):
             "snapkv",
             "h2o",
             "quest",
+            "quest-quant",
             "rkv",
             "r-kv",
             "skipkv",
             "skip-kv",
             "omnikv",
+            "omnikv-quant",
         ):
             with self.subTest(method=method):
                 self.assertEqual(get_default_prefill_schedule_policy(method), PREFILL_POLICY_ALL_CHUNKED)

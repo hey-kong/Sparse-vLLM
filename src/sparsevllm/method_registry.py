@@ -37,10 +37,12 @@ CANONICAL_SPARSE_METHODS = {
     "pyramidkv",
     "omnikv",
     "quest",
+    "quest-quant",
     "rkv",
     "skipkv",
     "deltakv",
     "quant",
+    "omnikv-quant",
 }
 
 SUPPORTED_SPARSE_METHODS = set(CANONICAL_SPARSE_METHODS)
@@ -89,8 +91,10 @@ QWEN3_MOE_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "pyramidkv",
             "omnikv",
             "quest",
+            "quest-quant",
             "rkv",
             "quant",
+            "omnikv-quant",
         }
     ),
     prefix_cache_methods=frozenset(
@@ -106,8 +110,10 @@ QWEN3_MOE_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "pyramidkv",
             "omnikv",
             "quest",
+            "quest-quant",
             "rkv",
             "quant",
+            "omnikv-quant",
         }
     ),
 )
@@ -123,8 +129,10 @@ QWEN3_MOE_TP_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "pyramidkv",
             "omnikv",
             "quest",
+            "quest-quant",
             "rkv",
             "quant",
+            "omnikv-quant",
         }
     ),
     prefix_cache_methods=frozenset({""}),
@@ -138,8 +146,10 @@ QWEN3_MOE_TP_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "pyramidkv",
             "omnikv",
             "quest",
+            "quest-quant",
             "rkv",
             "quant",
+            "omnikv-quant",
         }
     ),
 )
@@ -157,8 +167,10 @@ MINIMAX_M2_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "pyramidkv",
             "omnikv",
             "quest",
+            "quest-quant",
             "rkv",
             "quant",
+            "omnikv-quant",
         }
     ),
     prefix_cache_methods=frozenset({"", "omnikv", "quest"}),
@@ -172,8 +184,10 @@ MINIMAX_M2_EP_COMPATIBILITY = ModelRuntimeCompatibility(
             "pyramidkv",
             "omnikv",
             "quest",
+            "quest-quant",
             "rkv",
             "quant",
+            "omnikv-quant",
         }
     ),
 )
@@ -201,9 +215,11 @@ TP_DECODE_CUDA_GRAPH_SUPPORTED_METHODS = {
     "pyramidkv",
     "omnikv",
     "quest",
+    "quest-quant",
     "rkv",
     "skipkv",
     "quant",
+    "omnikv-quant",
 }
 
 _DEFAULT_PREFILL_POLICY_BY_METHOD = {
@@ -214,10 +230,12 @@ _DEFAULT_PREFILL_POLICY_BY_METHOD = {
     "pyramidkv": PREFILL_POLICY_LONG_BS1FULL_SHORT_BATCH,
     "omnikv": PREFILL_POLICY_ALL_CHUNKED,
     "quest": PREFILL_POLICY_ALL_CHUNKED,
+    "quest-quant": PREFILL_POLICY_ALL_CHUNKED,
     "rkv": PREFILL_POLICY_ALL_CHUNKED,
     "skipkv": PREFILL_POLICY_ALL_CHUNKED,
     "deltakv": PREFILL_POLICY_LONG_BS1FULL_SHORT_BATCH,
     "quant": PREFILL_POLICY_ALL_CHUNKED,
+    "omnikv-quant": PREFILL_POLICY_ALL_CHUNKED,
 }
 
 PREFILL_POLICY_BY_METHOD = {
