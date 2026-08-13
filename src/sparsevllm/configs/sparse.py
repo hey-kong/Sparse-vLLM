@@ -26,6 +26,14 @@ def normalize_sparse_method_name(config) -> bool:
         )
     return legacy_deltakv_graph_method
 
+def _normalize_prefill_quantization(config) -> None:
+    config.prefill_quant_scheme = str(config.prefill_quant_scheme).strip().lower()
+    if config.prefill_quant_scheme not in {"k16v4", "k8v4", "k4v4"}:
+        raise ValueError(
+            "prefill_quant_scheme must be 'k16v4', 'k8v4', or 'k4v4', "
+            f"got {config.prefill_quant_scheme!r}."
+        )
+
 def _normalize_quest(config) -> None:
     if isinstance(config.full_attn_layers, str):
         layers = config.full_attn_layers.strip()
@@ -172,6 +180,7 @@ def _normalize_skipkv(config) -> None:
         )
 
 def normalize_sparse_methods(config) -> None:
+    _normalize_prefill_quantization(config)
     _normalize_quest(config)
     _normalize_h2o(config)
     _normalize_rkv(config)

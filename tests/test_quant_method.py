@@ -14,7 +14,7 @@ from sparsevllm.method_registry import (
     PREFILL_POLICY_ALL_CHUNKED,
     get_default_prefill_schedule_policy,
 )
-from sparsevllm.triton_kernel.turboquant import turboquant_roundtrip_
+from sparsevllm.triton_kernel.kv_quant import kv_quant_roundtrip_
 
 
 def test_quant_method_uses_chunked_prefill_policy():
@@ -55,7 +55,7 @@ def test_quant_controller_builds_full_dense_selection_for_full_attention_layer()
     assert selection.context_lens is state.context_lens
 
 
-def test_turboquant_roundtrip_matches_k8v4_reference():
+def test_kv_quant_roundtrip_matches_k8v4_reference():
     k_cache = torch.tensor(
         [[[-500.0, -1.2, 0.2, 500.0]], [[-9.0, -9.0, -9.0, -9.0]]],
         dtype=torch.float16,
@@ -67,7 +67,7 @@ def test_turboquant_roundtrip_matches_k8v4_reference():
     untouched_k = k_cache[1].clone()
     untouched_v = v_cache[1].clone()
 
-    turboquant_roundtrip_(k_cache, v_cache, torch.tensor([0], dtype=torch.int32))
+    kv_quant_roundtrip_(k_cache, v_cache, torch.tensor([0], dtype=torch.int32))
 
     expected_k = torch.tensor(
         [[-448.0, -1.25, 0.203125, 448.0]], dtype=torch.float16
@@ -77,6 +77,24 @@ def test_turboquant_roundtrip_matches_k8v4_reference():
     torch.testing.assert_close(v_cache[0], expected_v, atol=2e-3, rtol=0)
     torch.testing.assert_close(k_cache[1], untouched_k)
     torch.testing.assert_close(v_cache[1], untouched_v)
+
+
+def test_kv_quant_roundtrip_supports_k16v4_and_k4v4():
+    original_k = torch.tensor([[[-2.0, -0.7, 0.4, 2.0]]], dtype=torch.float16)
+    original_v = torch.tensor([[[-3.0, -0.9, 0.8, 3.0]]], dtype=torch.float16)
+
+    k16, v4 = original_k.clone(), original_v.clone()
+    kv_quant_roundtrip_(k16, v4, torch.tensor([0]), scheme="k16v4")
+    torch.testing.assert_close(k16, original_k)
+    assert not torch.equal(v4, original_v)
+
+    k4, _ = original_k.clone(), original_v.clone()
+    kv_quant_roundtrip_(k4, original_v.clone(), torch.tensor([0]), scheme="k4v4")
+    assert not torch.equal(k4, original_k)
+
+
+def test_quant_methods_quantize_every_layer():
+    assert QuantCacheManager._UNQUANTIZED_EDGE_LAYERS == 0
 
 
 def test_quant_finalizes_only_after_last_chunk_and_only_once():
