@@ -3,7 +3,7 @@ from __future__ import annotations
 import torch
 
 from sparsevllm.engine.sequence import Sequence
-from sparsevllm.triton_kernel.turboquant import turboquant_roundtrip_
+from sparsevllm.triton_kernel.kv_quant import kv_quant_roundtrip_
 
 from .omnikv import OmniKVCacheManager
 from .quest import QuestCacheManager
@@ -11,9 +11,9 @@ from .standard import StandardCacheManager
 
 
 class PrefillQuantRoundtripMixin:
-    """Apply one turboquant round trip when a sequence finishes prefill."""
+    """Apply one KV quantization round trip when a sequence finishes prefill."""
 
-    _UNQUANTIZED_EDGE_LAYERS = 2
+    _UNQUANTIZED_EDGE_LAYERS = 0
 
     def __init__(self, config, parallel_context):
         super().__init__(config, parallel_context)
@@ -39,10 +39,11 @@ class PrefillQuantRoundtripMixin:
         slots = self.buffer_req_to_token_slots[row_idx, :prompt_len]
         edge = self._UNQUANTIZED_EDGE_LAYERS
         for kv_idx in range(edge, max(edge, self.num_kv_layers - edge)):
-            turboquant_roundtrip_(
+            kv_quant_roundtrip_(
                 self.kv_cache[0, kv_idx],
                 self.kv_cache[1, kv_idx],
                 slots,
+                scheme=self.config.prefill_quant_scheme,
             )
             self._on_prefill_cache_roundtripped(kv_idx, slots)
         self._quantized_prefill_phases[seq_id] = replay_phase
@@ -62,15 +63,15 @@ class PrefillQuantRoundtripMixin:
 
 
 class QuantCacheManager(PrefillQuantRoundtripMixin, StandardCacheManager):
-    """Dense cache with one turboquant_k8v4 round trip after prompt prefill."""
+    """Dense cache with one configured KV quantization round trip after prompt prefill."""
 
 
 class OmniKVQuantCacheManager(PrefillQuantRoundtripMixin, OmniKVCacheManager):
-    """OmniKV decode over prompt KV reconstructed from turboquant_k8v4."""
+    """OmniKV decode over prompt KV reconstructed from KV quantization."""
 
 
 class QuestQuantCacheManager(PrefillQuantRoundtripMixin, QuestCacheManager):
-    """QuEST decode over prompt KV reconstructed from turboquant_k8v4."""
+    """QuEST decode over prompt KV reconstructed from KV quantization."""
 
     @torch.no_grad()
     def _on_prefill_cache_roundtripped(self, kv_idx: int, slots: torch.Tensor) -> None:

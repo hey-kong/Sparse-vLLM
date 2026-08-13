@@ -43,6 +43,7 @@ class SparseMethodConfig:
     """Shared and method-specific sparse-attention settings."""
 
     vllm_sparse_method: str = ""
+    prefill_quant_scheme: str = "k8v4"
     num_sink_tokens: int = 64
     num_recent_tokens: int = 512
     decode_keep_tokens: int = 4096

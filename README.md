@@ -52,13 +52,13 @@ and hybrid KV compression. The main method families are `streamingllm`,
 | Method | Type | Short Description |
 | --- | --- | --- |
 | `vanilla` | Dense baseline | Runs full attention and keeps the standard KV cache behavior for correctness and performance baselines. |
-| `quant` | Prefill quantization ablation | Runs every prefill chunk, applies one LMCache `turboquant_k8v4` compress/decompress round trip to prompt KV (except the first/last two layers), then uses dense decode; decode-token KV remains full precision. |
+| `quant` | Prefill quantization ablation | Runs every prefill chunk, applies one KV quantization compress/decompress round trip to prompt KV in every layer, then uses dense decode; decode-token KV remains full precision. `prefill_quant_scheme` selects `k8v4` (default), `k16v4` (K unchanged), or `k4v4` (K uses the V int4 quantizer). |
 | `streamingllm` / `attention-sink` | Physical eviction | Keeps fixed sink tokens plus a recent window, then physically evicts older tokens outside that policy. |
 | `snapkv`, `pyramidkv` | Physical eviction | Selects important historical tokens during prefill/finalization and stores only the retained KV tokens. |
 | `h2o` | Physical eviction | Accumulates normalized token importance in one score vector per layer/sequence, retaining heavy hitters plus a recent suffix after every prefill chunk and decode step. Prefill uses normalized attention mass; the optimized decode path max-reduces raw QK logits across query heads before token-wise normalization. The total intermediate/final budgets are `h2o_prefill_budget` and `h2o_decode_budget`; `h2o_recent_ratio` splits each budget and `h2o_prefill_score_window` controls chunk scoring. |
 | `omnikv` | Logical masking | Keeps tokens in storage but masks the attention read view so sparse layers attend only selected context. |
 | `quest` | Query-aware selection | Uses decode-time query-aware page selection while keeping prefill dense. |
-| `omnikv-quant`, `quest-quant` | Quantization ablation + sparse decode | After the complete prompt prefill, replaces prompt KV (except the first/last two layers) with the result of one `turboquant_k8v4` compress/decompress round trip, then runs normal OmniKV or QuEST decode. Decode-token KV remains full precision. |
+| `omnikv-quant`, `quest-quant` | Quantization ablation + sparse decode | After the complete prompt prefill, replaces prompt KV in every layer with the result of the configured KV quantization compress/decompress round trip, then runs normal OmniKV or QuEST decode. Decode-token KV remains full precision. |
 | `deltakv` / `deltakv-*` | Hybrid compression | Keeps a small full-precision pool and stores older context through DeltaKV compression or related ablations. |
 
 Read the method overview and integration rules in
