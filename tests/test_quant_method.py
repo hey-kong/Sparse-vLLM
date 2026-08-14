@@ -93,27 +93,33 @@ def test_kv_quant_roundtrip_supports_k16v4_and_k4v4():
     assert not torch.equal(k4, original_k)
 
 
-def test_quant_methods_quantize_every_layer():
-    assert QuantCacheManager._UNQUANTIZED_EDGE_LAYERS == 0
+def test_quant_methods_leave_two_edge_layers_unquantized():
+    assert QuantCacheManager._UNQUANTIZED_EDGE_LAYERS == 2
 
 
-def test_quant_finalizes_only_after_last_chunk_and_only_once():
+def test_quant_roundtrips_each_prefill_chunk():
     manager = object.__new__(QuantCacheManager)
     manager._quantized_prefill_phases = {}
     calls = []
-    manager._roundtrip_prefill_cache = lambda seq: calls.append(seq.seq_id)
+    manager._roundtrip_prefill_chunk = lambda seq: calls.append(
+        (seq.seq_id, seq.num_prefilled_tokens, seq.current_chunk_size)
+    )
     seq = SimpleNamespace(seq_id=7, is_last_chunk_prefill=False)
+    seq.num_prefilled_tokens = 0
+    seq.current_chunk_size = 4
 
     # Skip StandardCacheManager state: this test targets Quant's lifecycle gate.
     original = StandardOnForwardEndPatch.install()
     try:
         manager.on_forward_end([seq], True)
+        seq.num_prefilled_tokens = 4
+        seq.current_chunk_size = 2
         seq.is_last_chunk_prefill = True
         manager.on_forward_end([seq], True)
         manager.on_forward_end([seq], False)
     finally:
         StandardOnForwardEndPatch.restore(original)
-    assert calls == [7]
+    assert calls == [(7, 0, 4), (7, 4, 2)]
 
 
 class StandardOnForwardEndPatch:

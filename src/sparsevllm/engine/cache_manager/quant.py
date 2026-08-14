@@ -11,32 +11,38 @@ from .standard import StandardCacheManager
 
 
 class PrefillQuantRoundtripMixin:
-    """Apply one KV quantization round trip when a sequence finishes prefill."""
+    """Apply a KV quantization round trip after every prefill chunk."""
 
-    _UNQUANTIZED_EDGE_LAYERS = 0
+    _UNQUANTIZED_EDGE_LAYERS = 2
 
     def __init__(self, config, parallel_context):
         super().__init__(config, parallel_context)
-        self._quantized_prefill_phases: dict[int, bool] = {}
+        self._quantized_prefill_phases: dict[int, tuple[bool, int]] = {}
 
     def _on_prefill_cache_roundtripped(self, kv_idx: int, slots: torch.Tensor) -> None:
         del kv_idx, slots
 
-    def _roundtrip_prefill_cache(self, seq: Sequence) -> None:
+    def _roundtrip_prefill_chunk(self, seq: Sequence) -> None:
         seq_id = int(seq.seq_id)
         replay_phase = bool(getattr(seq, "is_recompute_replay", False))
-        if self._quantized_prefill_phases.get(seq_id) == replay_phase:
-            raise RuntimeError(f"Prefill KV was already quantized for seq_id={seq_id}.")
         row_idx = self.seq_id_to_row.get(seq_id)
         if row_idx is None:
             raise RuntimeError(f"Cannot quantize prefill KV for unknown seq_id={seq_id}.")
-        prompt_len = int(seq.num_prompt_tokens)
-        if int(self.row_seq_lens[row_idx]) != prompt_len:
+        chunk_start = int(seq.num_prefilled_tokens)
+        chunk_end = chunk_start + int(seq.current_chunk_size)
+        if int(self.row_seq_lens[row_idx]) != chunk_end:
             raise RuntimeError(
-                "Quant prefill finalization requires the complete prompt cache: "
-                f"seq_id={seq_id} cached={int(self.row_seq_lens[row_idx])} prompt={prompt_len}."
+                "Quant prefill chunk requires the newly written cache range: "
+                f"seq_id={seq_id} cached={int(self.row_seq_lens[row_idx])} "
+                f"chunk=[{chunk_start}, {chunk_end})."
             )
-        slots = self.buffer_req_to_token_slots[row_idx, :prompt_len]
+        previous = self._quantized_prefill_phases.get(seq_id)
+        if previous is not None and previous == (replay_phase, chunk_end):
+            raise RuntimeError(
+                f"Prefill KV chunk ending at {chunk_end} was already quantized "
+                f"for seq_id={seq_id}."
+            )
+        slots = self.buffer_req_to_token_slots[row_idx, chunk_start:chunk_end]
         edge = self._UNQUANTIZED_EDGE_LAYERS
         for kv_idx in range(edge, max(edge, self.num_kv_layers - edge)):
             kv_quant_roundtrip_(
@@ -46,15 +52,14 @@ class PrefillQuantRoundtripMixin:
                 scheme=self.config.prefill_quant_scheme,
             )
             self._on_prefill_cache_roundtripped(kv_idx, slots)
-        self._quantized_prefill_phases[seq_id] = replay_phase
+        self._quantized_prefill_phases[seq_id] = (replay_phase, chunk_end)
 
     @torch.no_grad()
     def on_forward_end(self, seqs: list[Sequence], is_prefill: bool):
         result = super().on_forward_end(seqs, is_prefill)
         if is_prefill:
             for seq in seqs:
-                if seq.is_last_chunk_prefill:
-                    self._roundtrip_prefill_cache(seq)
+                self._roundtrip_prefill_chunk(seq)
         return result
 
     def free_seq(self, seq_id: int):
@@ -63,7 +68,7 @@ class PrefillQuantRoundtripMixin:
 
 
 class QuantCacheManager(PrefillQuantRoundtripMixin, StandardCacheManager):
-    """Dense cache with one configured KV quantization round trip after prompt prefill."""
+    """Dense cache with a configured KV quantization round trip per prefill chunk."""
 
 
 class OmniKVQuantCacheManager(PrefillQuantRoundtripMixin, OmniKVCacheManager):
