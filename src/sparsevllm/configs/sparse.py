@@ -28,9 +28,9 @@ def normalize_sparse_method_name(config) -> bool:
 
 def _normalize_prefill_quantization(config) -> None:
     config.prefill_quant_scheme = str(config.prefill_quant_scheme).strip().lower()
-    if config.prefill_quant_scheme not in {"k16v4", "k8v4", "k4v4"}:
+    if config.prefill_quant_scheme not in {"k16v4", "k8v8", "k8v4", "k4v4"}:
         raise ValueError(
-            "prefill_quant_scheme must be 'k16v4', 'k8v4', or 'k4v4', "
+            "prefill_quant_scheme must be 'k16v4', 'k8v8', 'k8v4', or 'k4v4', "
             f"got {config.prefill_quant_scheme!r}."
         )
 

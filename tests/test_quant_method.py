@@ -79,7 +79,7 @@ def test_kv_quant_roundtrip_matches_k8v4_reference():
     torch.testing.assert_close(v_cache[1], untouched_v)
 
 
-def test_kv_quant_roundtrip_supports_k16v4_and_k4v4():
+def test_kv_quant_roundtrip_supports_k16v4_k8v8_and_k4v4():
     original_k = torch.tensor([[[-2.0, -0.7, 0.4, 2.0]]], dtype=torch.float16)
     original_v = torch.tensor([[[-3.0, -0.9, 0.8, 3.0]]], dtype=torch.float16)
 
@@ -87,6 +87,13 @@ def test_kv_quant_roundtrip_supports_k16v4_and_k4v4():
     kv_quant_roundtrip_(k16, v4, torch.tensor([0]), scheme="k16v4")
     torch.testing.assert_close(k16, original_k)
     assert not torch.equal(v4, original_v)
+
+    k8, v8 = original_k.clone(), original_v.clone()
+    kv_quant_roundtrip_(k8, v8, torch.tensor([0]), scheme="k8v8")
+    expected_k8 = original_k.to(torch.float8_e4m3fn).to(original_k.dtype)
+    expected_v8 = original_v.to(torch.float8_e4m3fn).to(original_v.dtype)
+    torch.testing.assert_close(k8, expected_k8)
+    torch.testing.assert_close(v8, expected_v8)
 
     k4, _ = original_k.clone(), original_v.clone()
     kv_quant_roundtrip_(k4, original_v.clone(), torch.tensor([0]), scheme="k4v4")
